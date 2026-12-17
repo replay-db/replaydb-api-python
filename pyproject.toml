@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "replaydb-api"
+version = "0.1.0"
+description = "Python-gRPC-Client für replaydb, generiert aus replaydb.proto"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.9"
+dependencies = [
+    "grpcio>=1.86",
+    "protobuf>=7.35",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/replaydb"]
