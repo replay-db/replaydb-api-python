@@ -225,9 +225,8 @@ class ReplayDBServicer:
 
     def ReadAll(self, request, context):
         """Vorwärts-Lesen des globalen Logs ab `from_seq` (0 = vom Anfang, sonst
-        Events mit global_seq >= from_seq), aufsteigend, max Events. Liegt
-        `from_seq` vor der frühesten verfügbaren Position (Retention), terminiert
-        der RPC mit OutOfRange + PositionExpiredDetail.
+        Events mit global_seq >= from_seq), aufsteigend, max Events. Das Log ist
+        strikt append-only; alle geschriebenen Positionen bleiben lesbar.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -276,7 +275,8 @@ class ReplayDBServicer:
         raise NotImplementedError('Method not implemented!')
 
     def DeleteSubscription(self, request, context):
-        """Löscht State und optional die Dead-Letter-Queue; nur wenn inaktiv.
+        """Löscht ausschließlich Subscription-State; nur wenn inaktiv. Die
+        Dead-Letter-Queue bleibt als strikt append-only Stream erhalten.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -419,15 +419,16 @@ class ReplayDBServicer:
         """---- Snapshots (M3, T7.4/T7.8) ----
         Client-supplied, opake Bytes (A8 — die DB kennt keine Aggregat-
         Schemas); pro Stream genau ein Snapshot (überschreibt). Durable bei
-        Ack (synchroner Flush, M3.6.3).
+        Ack: synchroner LSM-Flush + fsync (M3.6.3) — Snapshots sind System-
+        State in der LSM, nicht Teil des Append-Logs.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def GetSnapshot(self, request, context):
-        """Liefert found/version/payload/first_available_version; kein Snapshot
-        → found = false (kein Fehler).
+        """Liefert found/version/payload; kein Snapshot → found = false (kein
+        Fehler).
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')

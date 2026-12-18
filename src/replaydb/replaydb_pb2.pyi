@@ -42,8 +42,6 @@ class DeliveryMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
 class FsyncLevel(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     ALWAYS: _ClassVar[FsyncLevel]
-    PERIODIC: _ClassVar[FsyncLevel]
-    NEVER: _ClassVar[FsyncLevel]
 
 class ProjectionStatus(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
@@ -65,8 +63,6 @@ RAW: DeliveryMode
 CE_JSON: DeliveryMode
 CE_PROTO: DeliveryMode
 ALWAYS: FsyncLevel
-PERIODIC: FsyncLevel
-NEVER: FsyncLevel
 RUNNING: ProjectionStatus
 STOPPED: ProjectionStatus
 FAILED: ProjectionStatus
@@ -356,12 +352,6 @@ class WrongExpectedVersionDetail(_message.Message):
     actual_version: int
     def __init__(self, stream: _Optional[str] = ..., expected_kind: _Optional[_Union[ExpectedVersionKind, str]] = ..., expected_version: _Optional[int] = ..., stream_exists: _Optional[bool] = ..., actual_version: _Optional[int] = ...) -> None: ...
 
-class PositionExpiredDetail(_message.Message):
-    __slots__ = ("earliest_available",)
-    EARLIEST_AVAILABLE_FIELD_NUMBER: _ClassVar[int]
-    earliest_available: int
-    def __init__(self, earliest_available: _Optional[int] = ...) -> None: ...
-
 class UniqueViolationDetail(_message.Message):
     __slots__ = ("field", "value", "owner_stream", "owner_seq")
     FIELD_FIELD_NUMBER: _ClassVar[int]
@@ -399,20 +389,18 @@ class BackupErrorDetail(_message.Message):
     def __init__(self, reason: _Optional[str] = ...) -> None: ...
 
 class ErrorDetail(_message.Message):
-    __slots__ = ("wrong_expected_version", "position_expired", "unique_violation", "projection_status", "auth_error", "backup_error")
+    __slots__ = ("wrong_expected_version", "unique_violation", "projection_status", "auth_error", "backup_error")
     WRONG_EXPECTED_VERSION_FIELD_NUMBER: _ClassVar[int]
-    POSITION_EXPIRED_FIELD_NUMBER: _ClassVar[int]
     UNIQUE_VIOLATION_FIELD_NUMBER: _ClassVar[int]
     PROJECTION_STATUS_FIELD_NUMBER: _ClassVar[int]
     AUTH_ERROR_FIELD_NUMBER: _ClassVar[int]
     BACKUP_ERROR_FIELD_NUMBER: _ClassVar[int]
     wrong_expected_version: WrongExpectedVersionDetail
-    position_expired: PositionExpiredDetail
     unique_violation: UniqueViolationDetail
     projection_status: ProjectionStatusDetail
     auth_error: AuthErrorDetail
     backup_error: BackupErrorDetail
-    def __init__(self, wrong_expected_version: _Optional[_Union[WrongExpectedVersionDetail, _Mapping]] = ..., position_expired: _Optional[_Union[PositionExpiredDetail, _Mapping]] = ..., unique_violation: _Optional[_Union[UniqueViolationDetail, _Mapping]] = ..., projection_status: _Optional[_Union[ProjectionStatusDetail, _Mapping]] = ..., auth_error: _Optional[_Union[AuthErrorDetail, _Mapping]] = ..., backup_error: _Optional[_Union[BackupErrorDetail, _Mapping]] = ...) -> None: ...
+    def __init__(self, wrong_expected_version: _Optional[_Union[WrongExpectedVersionDetail, _Mapping]] = ..., unique_violation: _Optional[_Union[UniqueViolationDetail, _Mapping]] = ..., projection_status: _Optional[_Union[ProjectionStatusDetail, _Mapping]] = ..., auth_error: _Optional[_Union[AuthErrorDetail, _Mapping]] = ..., backup_error: _Optional[_Union[BackupErrorDetail, _Mapping]] = ...) -> None: ...
 
 class GetStreamInfoRequest(_message.Message):
     __slots__ = ("stream",)
@@ -421,38 +409,28 @@ class GetStreamInfoRequest(_message.Message):
     def __init__(self, stream: _Optional[str] = ...) -> None: ...
 
 class StreamMetadata(_message.Message):
-    __slots__ = ("fsync", "fsync_periodic_ms", "ce_strict", "max_count", "max_age_ms", "truncate_before", "unique_fields")
+    __slots__ = ("fsync", "ce_strict", "unique_fields")
     FSYNC_FIELD_NUMBER: _ClassVar[int]
-    FSYNC_PERIODIC_MS_FIELD_NUMBER: _ClassVar[int]
     CE_STRICT_FIELD_NUMBER: _ClassVar[int]
-    MAX_COUNT_FIELD_NUMBER: _ClassVar[int]
-    MAX_AGE_MS_FIELD_NUMBER: _ClassVar[int]
-    TRUNCATE_BEFORE_FIELD_NUMBER: _ClassVar[int]
     UNIQUE_FIELDS_FIELD_NUMBER: _ClassVar[int]
     fsync: FsyncLevel
-    fsync_periodic_ms: int
     ce_strict: bool
-    max_count: int
-    max_age_ms: int
-    truncate_before: int
     unique_fields: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, fsync: _Optional[_Union[FsyncLevel, str]] = ..., fsync_periodic_ms: _Optional[int] = ..., ce_strict: _Optional[bool] = ..., max_count: _Optional[int] = ..., max_age_ms: _Optional[int] = ..., truncate_before: _Optional[int] = ..., unique_fields: _Optional[_Iterable[str]] = ...) -> None: ...
+    def __init__(self, fsync: _Optional[_Union[FsyncLevel, str]] = ..., ce_strict: _Optional[bool] = ..., unique_fields: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class StreamInfo(_message.Message):
-    __slots__ = ("stream", "exists", "last_version", "last_global_seq", "metadata", "first_available_version")
+    __slots__ = ("stream", "exists", "last_version", "last_global_seq", "metadata")
     STREAM_FIELD_NUMBER: _ClassVar[int]
     EXISTS_FIELD_NUMBER: _ClassVar[int]
     LAST_VERSION_FIELD_NUMBER: _ClassVar[int]
     LAST_GLOBAL_SEQ_FIELD_NUMBER: _ClassVar[int]
     METADATA_FIELD_NUMBER: _ClassVar[int]
-    FIRST_AVAILABLE_VERSION_FIELD_NUMBER: _ClassVar[int]
     stream: str
     exists: bool
     last_version: int
     last_global_seq: int
     metadata: StreamMetadata
-    first_available_version: int
-    def __init__(self, stream: _Optional[str] = ..., exists: _Optional[bool] = ..., last_version: _Optional[int] = ..., last_global_seq: _Optional[int] = ..., metadata: _Optional[_Union[StreamMetadata, _Mapping]] = ..., first_available_version: _Optional[int] = ...) -> None: ...
+    def __init__(self, stream: _Optional[str] = ..., exists: _Optional[bool] = ..., last_version: _Optional[int] = ..., last_global_seq: _Optional[int] = ..., metadata: _Optional[_Union[StreamMetadata, _Mapping]] = ...) -> None: ...
 
 class SetStreamMetadataRequest(_message.Message):
     __slots__ = ("stream", "metadata")
@@ -499,20 +477,16 @@ class UpdateSubscriptionRequest(_message.Message):
     def __init__(self, name: _Optional[str] = ..., ack_mode: _Optional[_Union[AckMode, str]] = ..., filter: _Optional[_Union[SubscriptionFilter, _Mapping]] = ..., group: _Optional[_Union[GroupConfig, _Mapping]] = ..., delivery: _Optional[_Union[DeliveryMode, str]] = ...) -> None: ...
 
 class DeleteSubscriptionRequest(_message.Message):
-    __slots__ = ("name", "delete_dlq")
+    __slots__ = ("name",)
     NAME_FIELD_NUMBER: _ClassVar[int]
-    DELETE_DLQ_FIELD_NUMBER: _ClassVar[int]
     name: str
-    delete_dlq: bool
-    def __init__(self, name: _Optional[str] = ..., delete_dlq: _Optional[bool] = ...) -> None: ...
+    def __init__(self, name: _Optional[str] = ...) -> None: ...
 
 class DeleteSubscriptionResponse(_message.Message):
-    __slots__ = ("deleted", "dlq_deleted")
+    __slots__ = ("deleted",)
     DELETED_FIELD_NUMBER: _ClassVar[int]
-    DLQ_DELETED_FIELD_NUMBER: _ClassVar[int]
     deleted: bool
-    dlq_deleted: bool
-    def __init__(self, deleted: _Optional[bool] = ..., dlq_deleted: _Optional[bool] = ...) -> None: ...
+    def __init__(self, deleted: _Optional[bool] = ...) -> None: ...
 
 class GetSubscriptionInfoRequest(_message.Message):
     __slots__ = ("name",)
@@ -769,18 +743,16 @@ class GetSnapshotRequest(_message.Message):
     def __init__(self, stream: _Optional[str] = ...) -> None: ...
 
 class SnapshotInfo(_message.Message):
-    __slots__ = ("stream", "found", "version", "payload", "first_available_version")
+    __slots__ = ("stream", "found", "version", "payload")
     STREAM_FIELD_NUMBER: _ClassVar[int]
     FOUND_FIELD_NUMBER: _ClassVar[int]
     VERSION_FIELD_NUMBER: _ClassVar[int]
     PAYLOAD_FIELD_NUMBER: _ClassVar[int]
-    FIRST_AVAILABLE_VERSION_FIELD_NUMBER: _ClassVar[int]
     stream: str
     found: bool
     version: int
     payload: bytes
-    first_available_version: int
-    def __init__(self, stream: _Optional[str] = ..., found: _Optional[bool] = ..., version: _Optional[int] = ..., payload: _Optional[bytes] = ..., first_available_version: _Optional[int] = ...) -> None: ...
+    def __init__(self, stream: _Optional[str] = ..., found: _Optional[bool] = ..., version: _Optional[int] = ..., payload: _Optional[bytes] = ...) -> None: ...
 
 class DeleteSnapshotRequest(_message.Message):
     __slots__ = ("stream",)
@@ -799,9 +771,8 @@ class ServerStatsRequest(_message.Message):
     def __init__(self) -> None: ...
 
 class ServerStatsResponse(_message.Message):
-    __slots__ = ("last_global_seq", "earliest_global_seq", "index_high_water", "index_lag", "memtable_bytes", "tail_events", "log_bytes", "log_segments", "index_runs", "index_bytes", "subscriptions_active", "projections_active", "uptime_seconds")
+    __slots__ = ("last_global_seq", "index_high_water", "index_lag", "memtable_bytes", "tail_events", "log_bytes", "log_segments", "index_runs", "index_bytes", "subscriptions_active", "projections_active", "uptime_seconds")
     LAST_GLOBAL_SEQ_FIELD_NUMBER: _ClassVar[int]
-    EARLIEST_GLOBAL_SEQ_FIELD_NUMBER: _ClassVar[int]
     INDEX_HIGH_WATER_FIELD_NUMBER: _ClassVar[int]
     INDEX_LAG_FIELD_NUMBER: _ClassVar[int]
     MEMTABLE_BYTES_FIELD_NUMBER: _ClassVar[int]
@@ -814,7 +785,6 @@ class ServerStatsResponse(_message.Message):
     PROJECTIONS_ACTIVE_FIELD_NUMBER: _ClassVar[int]
     UPTIME_SECONDS_FIELD_NUMBER: _ClassVar[int]
     last_global_seq: int
-    earliest_global_seq: int
     index_high_water: int
     index_lag: int
     memtable_bytes: int
@@ -826,7 +796,7 @@ class ServerStatsResponse(_message.Message):
     subscriptions_active: int
     projections_active: int
     uptime_seconds: int
-    def __init__(self, last_global_seq: _Optional[int] = ..., earliest_global_seq: _Optional[int] = ..., index_high_water: _Optional[int] = ..., index_lag: _Optional[int] = ..., memtable_bytes: _Optional[int] = ..., tail_events: _Optional[int] = ..., log_bytes: _Optional[int] = ..., log_segments: _Optional[int] = ..., index_runs: _Optional[int] = ..., index_bytes: _Optional[int] = ..., subscriptions_active: _Optional[int] = ..., projections_active: _Optional[int] = ..., uptime_seconds: _Optional[int] = ...) -> None: ...
+    def __init__(self, last_global_seq: _Optional[int] = ..., index_high_water: _Optional[int] = ..., index_lag: _Optional[int] = ..., memtable_bytes: _Optional[int] = ..., tail_events: _Optional[int] = ..., log_bytes: _Optional[int] = ..., log_segments: _Optional[int] = ..., index_runs: _Optional[int] = ..., index_bytes: _Optional[int] = ..., subscriptions_active: _Optional[int] = ..., projections_active: _Optional[int] = ..., uptime_seconds: _Optional[int] = ...) -> None: ...
 
 class ListStreamsRequest(_message.Message):
     __slots__ = ("prefix", "after", "max")
@@ -857,20 +827,18 @@ class BackupMessage(_message.Message):
     def __init__(self, header: _Optional[_Union[BackupHeader, _Mapping]] = ..., chunk: _Optional[_Union[BackupChunk, _Mapping]] = ...) -> None: ...
 
 class BackupHeader(_message.Message):
-    __slots__ = ("format_version", "engine_version", "next_global_seq", "earliest_global_seq", "last_indexed_seq", "files")
+    __slots__ = ("format_version", "engine_version", "next_global_seq", "last_indexed_seq", "files")
     FORMAT_VERSION_FIELD_NUMBER: _ClassVar[int]
     ENGINE_VERSION_FIELD_NUMBER: _ClassVar[int]
     NEXT_GLOBAL_SEQ_FIELD_NUMBER: _ClassVar[int]
-    EARLIEST_GLOBAL_SEQ_FIELD_NUMBER: _ClassVar[int]
     LAST_INDEXED_SEQ_FIELD_NUMBER: _ClassVar[int]
     FILES_FIELD_NUMBER: _ClassVar[int]
     format_version: int
     engine_version: str
     next_global_seq: int
-    earliest_global_seq: int
     last_indexed_seq: int
     files: _containers.RepeatedCompositeFieldContainer[BackupFile]
-    def __init__(self, format_version: _Optional[int] = ..., engine_version: _Optional[str] = ..., next_global_seq: _Optional[int] = ..., earliest_global_seq: _Optional[int] = ..., last_indexed_seq: _Optional[int] = ..., files: _Optional[_Iterable[_Union[BackupFile, _Mapping]]] = ...) -> None: ...
+    def __init__(self, format_version: _Optional[int] = ..., engine_version: _Optional[str] = ..., next_global_seq: _Optional[int] = ..., last_indexed_seq: _Optional[int] = ..., files: _Optional[_Iterable[_Union[BackupFile, _Mapping]]] = ...) -> None: ...
 
 class BackupFile(_message.Message):
     __slots__ = ("path", "size", "sha256")
@@ -907,13 +875,11 @@ class RestoreStart(_message.Message):
     def __init__(self, target_dir: _Optional[str] = ..., header: _Optional[_Union[BackupHeader, _Mapping]] = ...) -> None: ...
 
 class RestoreResponse(_message.Message):
-    __slots__ = ("next_global_seq", "earliest_global_seq", "last_indexed_seq", "ok")
+    __slots__ = ("next_global_seq", "last_indexed_seq", "ok")
     NEXT_GLOBAL_SEQ_FIELD_NUMBER: _ClassVar[int]
-    EARLIEST_GLOBAL_SEQ_FIELD_NUMBER: _ClassVar[int]
     LAST_INDEXED_SEQ_FIELD_NUMBER: _ClassVar[int]
     OK_FIELD_NUMBER: _ClassVar[int]
     next_global_seq: int
-    earliest_global_seq: int
     last_indexed_seq: int
     ok: bool
-    def __init__(self, next_global_seq: _Optional[int] = ..., earliest_global_seq: _Optional[int] = ..., last_indexed_seq: _Optional[int] = ..., ok: _Optional[bool] = ...) -> None: ...
+    def __init__(self, next_global_seq: _Optional[int] = ..., last_indexed_seq: _Optional[int] = ..., ok: _Optional[bool] = ...) -> None: ...
