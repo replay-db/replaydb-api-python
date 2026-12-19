@@ -388,19 +388,87 @@ class BackupErrorDetail(_message.Message):
     reason: str
     def __init__(self, reason: _Optional[str] = ...) -> None: ...
 
+class SecretErrorDetail(_message.Message):
+    __slots__ = ("reason",)
+    REASON_FIELD_NUMBER: _ClassVar[int]
+    reason: str
+    def __init__(self, reason: _Optional[str] = ...) -> None: ...
+
 class ErrorDetail(_message.Message):
-    __slots__ = ("wrong_expected_version", "unique_violation", "projection_status", "auth_error", "backup_error")
+    __slots__ = ("wrong_expected_version", "unique_violation", "projection_status", "auth_error", "backup_error", "secret_error")
     WRONG_EXPECTED_VERSION_FIELD_NUMBER: _ClassVar[int]
     UNIQUE_VIOLATION_FIELD_NUMBER: _ClassVar[int]
     PROJECTION_STATUS_FIELD_NUMBER: _ClassVar[int]
     AUTH_ERROR_FIELD_NUMBER: _ClassVar[int]
     BACKUP_ERROR_FIELD_NUMBER: _ClassVar[int]
+    SECRET_ERROR_FIELD_NUMBER: _ClassVar[int]
     wrong_expected_version: WrongExpectedVersionDetail
     unique_violation: UniqueViolationDetail
     projection_status: ProjectionStatusDetail
     auth_error: AuthErrorDetail
     backup_error: BackupErrorDetail
-    def __init__(self, wrong_expected_version: _Optional[_Union[WrongExpectedVersionDetail, _Mapping]] = ..., unique_violation: _Optional[_Union[UniqueViolationDetail, _Mapping]] = ..., projection_status: _Optional[_Union[ProjectionStatusDetail, _Mapping]] = ..., auth_error: _Optional[_Union[AuthErrorDetail, _Mapping]] = ..., backup_error: _Optional[_Union[BackupErrorDetail, _Mapping]] = ...) -> None: ...
+    secret_error: SecretErrorDetail
+    def __init__(self, wrong_expected_version: _Optional[_Union[WrongExpectedVersionDetail, _Mapping]] = ..., unique_violation: _Optional[_Union[UniqueViolationDetail, _Mapping]] = ..., projection_status: _Optional[_Union[ProjectionStatusDetail, _Mapping]] = ..., auth_error: _Optional[_Union[AuthErrorDetail, _Mapping]] = ..., backup_error: _Optional[_Union[BackupErrorDetail, _Mapping]] = ..., secret_error: _Optional[_Union[SecretErrorDetail, _Mapping]] = ...) -> None: ...
+
+class PutSecretRequest(_message.Message):
+    __slots__ = ("subject", "value", "secret_id")
+    SUBJECT_FIELD_NUMBER: _ClassVar[int]
+    VALUE_FIELD_NUMBER: _ClassVar[int]
+    SECRET_ID_FIELD_NUMBER: _ClassVar[int]
+    subject: str
+    value: bytes
+    secret_id: bytes
+    def __init__(self, subject: _Optional[str] = ..., value: _Optional[bytes] = ..., secret_id: _Optional[bytes] = ...) -> None: ...
+
+class PutSecretResponse(_message.Message):
+    __slots__ = ("secret_id", "version")
+    SECRET_ID_FIELD_NUMBER: _ClassVar[int]
+    VERSION_FIELD_NUMBER: _ClassVar[int]
+    secret_id: bytes
+    version: int
+    def __init__(self, secret_id: _Optional[bytes] = ..., version: _Optional[int] = ...) -> None: ...
+
+class GetSecretRequest(_message.Message):
+    __slots__ = ("secret_id", "version")
+    SECRET_ID_FIELD_NUMBER: _ClassVar[int]
+    VERSION_FIELD_NUMBER: _ClassVar[int]
+    secret_id: bytes
+    version: int
+    def __init__(self, secret_id: _Optional[bytes] = ..., version: _Optional[int] = ...) -> None: ...
+
+class GetSecretResponse(_message.Message):
+    __slots__ = ("value", "subject")
+    VALUE_FIELD_NUMBER: _ClassVar[int]
+    SUBJECT_FIELD_NUMBER: _ClassVar[int]
+    value: bytes
+    subject: str
+    def __init__(self, value: _Optional[bytes] = ..., subject: _Optional[str] = ...) -> None: ...
+
+class EraseSecretRequest(_message.Message):
+    __slots__ = ("secret_id", "version")
+    SECRET_ID_FIELD_NUMBER: _ClassVar[int]
+    VERSION_FIELD_NUMBER: _ClassVar[int]
+    secret_id: bytes
+    version: int
+    def __init__(self, secret_id: _Optional[bytes] = ..., version: _Optional[int] = ...) -> None: ...
+
+class EraseSecretResponse(_message.Message):
+    __slots__ = ("erased",)
+    ERASED_FIELD_NUMBER: _ClassVar[int]
+    erased: bool
+    def __init__(self, erased: _Optional[bool] = ...) -> None: ...
+
+class EraseSubjectRequest(_message.Message):
+    __slots__ = ("subject",)
+    SUBJECT_FIELD_NUMBER: _ClassVar[int]
+    subject: str
+    def __init__(self, subject: _Optional[str] = ...) -> None: ...
+
+class EraseSubjectResponse(_message.Message):
+    __slots__ = ("erased_secrets",)
+    ERASED_SECRETS_FIELD_NUMBER: _ClassVar[int]
+    erased_secrets: int
+    def __init__(self, erased_secrets: _Optional[int] = ...) -> None: ...
 
 class GetStreamInfoRequest(_message.Message):
     __slots__ = ("stream",)
@@ -629,7 +697,7 @@ class GetProjectionInfoRequest(_message.Message):
     def __init__(self, name: _Optional[str] = ...) -> None: ...
 
 class ProjectionInfo(_message.Message):
-    __slots__ = ("name", "status", "checkpoint", "lag", "wasm_sha256", "filter", "limits", "error", "events_processed", "events_failed", "start_seq")
+    __slots__ = ("name", "status", "checkpoint", "lag", "wasm_sha256", "filter", "limits", "error", "events_processed", "events_failed", "start_seq", "update_in_progress", "update_error")
     NAME_FIELD_NUMBER: _ClassVar[int]
     STATUS_FIELD_NUMBER: _ClassVar[int]
     CHECKPOINT_FIELD_NUMBER: _ClassVar[int]
@@ -641,6 +709,8 @@ class ProjectionInfo(_message.Message):
     EVENTS_PROCESSED_FIELD_NUMBER: _ClassVar[int]
     EVENTS_FAILED_FIELD_NUMBER: _ClassVar[int]
     START_SEQ_FIELD_NUMBER: _ClassVar[int]
+    UPDATE_IN_PROGRESS_FIELD_NUMBER: _ClassVar[int]
+    UPDATE_ERROR_FIELD_NUMBER: _ClassVar[int]
     name: str
     status: ProjectionStatus
     checkpoint: int
@@ -652,15 +722,19 @@ class ProjectionInfo(_message.Message):
     events_processed: int
     events_failed: int
     start_seq: int
-    def __init__(self, name: _Optional[str] = ..., status: _Optional[_Union[ProjectionStatus, str]] = ..., checkpoint: _Optional[int] = ..., lag: _Optional[int] = ..., wasm_sha256: _Optional[str] = ..., filter: _Optional[_Union[SubscriptionFilter, _Mapping]] = ..., limits: _Optional[_Union[ProjectionLimits, _Mapping]] = ..., error: _Optional[str] = ..., events_processed: _Optional[int] = ..., events_failed: _Optional[int] = ..., start_seq: _Optional[int] = ...) -> None: ...
+    update_in_progress: bool
+    update_error: str
+    def __init__(self, name: _Optional[str] = ..., status: _Optional[_Union[ProjectionStatus, str]] = ..., checkpoint: _Optional[int] = ..., lag: _Optional[int] = ..., wasm_sha256: _Optional[str] = ..., filter: _Optional[_Union[SubscriptionFilter, _Mapping]] = ..., limits: _Optional[_Union[ProjectionLimits, _Mapping]] = ..., error: _Optional[str] = ..., events_processed: _Optional[int] = ..., events_failed: _Optional[int] = ..., start_seq: _Optional[int] = ..., update_in_progress: _Optional[bool] = ..., update_error: _Optional[str] = ...) -> None: ...
 
 class GetModelRequest(_message.Message):
-    __slots__ = ("projection", "key")
+    __slots__ = ("projection", "key", "min_seq")
     PROJECTION_FIELD_NUMBER: _ClassVar[int]
     KEY_FIELD_NUMBER: _ClassVar[int]
+    MIN_SEQ_FIELD_NUMBER: _ClassVar[int]
     projection: str
     key: str
-    def __init__(self, projection: _Optional[str] = ..., key: _Optional[str] = ...) -> None: ...
+    min_seq: int
+    def __init__(self, projection: _Optional[str] = ..., key: _Optional[str] = ..., min_seq: _Optional[int] = ...) -> None: ...
 
 class GetModelResponse(_message.Message):
     __slots__ = ("found", "value")
@@ -671,14 +745,16 @@ class GetModelResponse(_message.Message):
     def __init__(self, found: _Optional[bool] = ..., value: _Optional[bytes] = ...) -> None: ...
 
 class ScanModelsRequest(_message.Message):
-    __slots__ = ("projection", "from_key", "limit")
+    __slots__ = ("projection", "from_key", "limit", "min_seq")
     PROJECTION_FIELD_NUMBER: _ClassVar[int]
     FROM_KEY_FIELD_NUMBER: _ClassVar[int]
     LIMIT_FIELD_NUMBER: _ClassVar[int]
+    MIN_SEQ_FIELD_NUMBER: _ClassVar[int]
     projection: str
     from_key: str
     limit: int
-    def __init__(self, projection: _Optional[str] = ..., from_key: _Optional[str] = ..., limit: _Optional[int] = ...) -> None: ...
+    min_seq: int
+    def __init__(self, projection: _Optional[str] = ..., from_key: _Optional[str] = ..., limit: _Optional[int] = ..., min_seq: _Optional[int] = ...) -> None: ...
 
 class ModelEntry(_message.Message):
     __slots__ = ("key", "value")
@@ -689,18 +765,20 @@ class ModelEntry(_message.Message):
     def __init__(self, key: _Optional[str] = ..., value: _Optional[bytes] = ...) -> None: ...
 
 class IndexQueryRequest(_message.Message):
-    __slots__ = ("projection", "index", "value", "prefix", "limit")
+    __slots__ = ("projection", "index", "value", "prefix", "limit", "min_seq")
     PROJECTION_FIELD_NUMBER: _ClassVar[int]
     INDEX_FIELD_NUMBER: _ClassVar[int]
     VALUE_FIELD_NUMBER: _ClassVar[int]
     PREFIX_FIELD_NUMBER: _ClassVar[int]
     LIMIT_FIELD_NUMBER: _ClassVar[int]
+    MIN_SEQ_FIELD_NUMBER: _ClassVar[int]
     projection: str
     index: str
     value: str
     prefix: bool
     limit: int
-    def __init__(self, projection: _Optional[str] = ..., index: _Optional[str] = ..., value: _Optional[str] = ..., prefix: _Optional[bool] = ..., limit: _Optional[int] = ...) -> None: ...
+    min_seq: int
+    def __init__(self, projection: _Optional[str] = ..., index: _Optional[str] = ..., value: _Optional[str] = ..., prefix: _Optional[bool] = ..., limit: _Optional[int] = ..., min_seq: _Optional[int] = ...) -> None: ...
 
 class WaitForProjectionRequest(_message.Message):
     __slots__ = ("name", "seq", "timeout_ms")

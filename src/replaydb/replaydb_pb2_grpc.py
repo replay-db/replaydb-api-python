@@ -194,6 +194,26 @@ class ReplayDBStub:
                 request_serializer=replaydb__pb2.RestoreMessage.SerializeToString,
                 response_deserializer=replaydb__pb2.RestoreResponse.FromString,
                 _registered_method=True)
+        self.PutSecret = channel.unary_unary(
+                '/replaydb.ReplayDB/PutSecret',
+                request_serializer=replaydb__pb2.PutSecretRequest.SerializeToString,
+                response_deserializer=replaydb__pb2.PutSecretResponse.FromString,
+                _registered_method=True)
+        self.GetSecret = channel.unary_unary(
+                '/replaydb.ReplayDB/GetSecret',
+                request_serializer=replaydb__pb2.GetSecretRequest.SerializeToString,
+                response_deserializer=replaydb__pb2.GetSecretResponse.FromString,
+                _registered_method=True)
+        self.EraseSecret = channel.unary_unary(
+                '/replaydb.ReplayDB/EraseSecret',
+                request_serializer=replaydb__pb2.EraseSecretRequest.SerializeToString,
+                response_deserializer=replaydb__pb2.EraseSecretResponse.FromString,
+                _registered_method=True)
+        self.EraseSubject = channel.unary_unary(
+                '/replaydb.ReplayDB/EraseSubject',
+                request_serializer=replaydb__pb2.EraseSubjectRequest.SerializeToString,
+                response_deserializer=replaydb__pb2.EraseSubjectResponse.FromString,
+                _registered_method=True)
 
 
 class ReplayDBServicer:
@@ -324,9 +344,17 @@ class ReplayDBServicer:
         raise NotImplementedError('Method not implemented!')
 
     def UpdateProjection(self, request, context):
-        """Ändert Modul/Filter/Limits einer inaktiven Projektion (None = Feld
+        """Ändert Modul/Filter/Limits einer Projektion (None = Feld
         unverändert); start_seq ist nicht änderbar — die Position ändert
-        ResetProjection.
+        ResetProjection. Blue/Green (M3.7): läuft in JEDEM Zustand als
+        Hintergrund-Rebuild in einem eigenen Schatten-Namensraum — die
+        aktive Projektion bleibt lesbar und schreibt weiter; der Server
+        schaltet atomar um, sobald der Schatten am Log-Head ist (beide
+        aktuell). Schlägt der Schatten fehl, bleibt die alte Konfiguration
+        aktiv (update_error meldet den Grund). Während des Updates sind
+        Start/Stop/Delete/Reset und ein weiteres Update mit
+        FailedPrecondition abgelehnt; der Stand ist über
+        ProjectionInfo.update_in_progress/update_error sichtbar.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -489,6 +517,52 @@ class ReplayDBServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def PutSecret(self, request, context):
+        """---- Vault: Secrets (Konzept docs/konzept-secrets.md) ----
+        Personenbezogene Daten liegen NIEMALS im Eventstream, sondern
+        verschlüsselt im Vault der Engine (data/vault/). Events tragen nur
+        Referenzen in den Metadaten (Präfix `x-replaydb-secret:<feld>`,
+        24B-Wert: secret_id 16B + version u64 LE — Codec in replaydb-common
+        `secret`). Auflösung nur explizit über GetSecret, niemals transparent
+        im Stream. Rolle: writer (Put/Get), admin (Erase*).
+
+        Legt ein Secret an (secret_id leer → neue UUID, version = 1) oder
+        aktualisiert es (gesetzte secret_id → version + 1, subject muss
+        übereinstimmen). Antwort: vergebene (secret_id, version) für die
+        Referenz im folgenden Append (Put-vor-Append, Konzept Abschnitt 5A).
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetSecret(self, request, context):
+        """Löst eine Referenz auf: Klartext nur gegen Authz + Audit-Log.
+        Unbekannt → NotFound; gelöscht → FailedPrecondition + secret_error
+        ("erased"). Rolle: writer.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def EraseSecret(self, request, context):
+        """Löscht eine einzelne Secret-Version (Tombstone im Vault-Log);
+        Auflösung liefert danach "erased". Der verschlüsselte Wert bleibt
+        physisch liegen (nur Subject-Erase zerstört den Schlüssel).
+        Rolle: admin.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def EraseSubject(self, request, context):
+        """Crypto-Shredding (DSGVO Art. 17): zerstört den Subject-Schlüssel —
+        ALLE Secrets des Subjects werden unlesbar, auch in alten Backups.
+        Antwort: Anzahl betroffener Secret-Versionen. Rolle: admin.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_ReplayDBServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -646,6 +720,26 @@ def add_ReplayDBServicer_to_server(servicer, server):
                     servicer.Restore,
                     request_deserializer=replaydb__pb2.RestoreMessage.FromString,
                     response_serializer=replaydb__pb2.RestoreResponse.SerializeToString,
+            ),
+            'PutSecret': grpc.unary_unary_rpc_method_handler(
+                    servicer.PutSecret,
+                    request_deserializer=replaydb__pb2.PutSecretRequest.FromString,
+                    response_serializer=replaydb__pb2.PutSecretResponse.SerializeToString,
+            ),
+            'GetSecret': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetSecret,
+                    request_deserializer=replaydb__pb2.GetSecretRequest.FromString,
+                    response_serializer=replaydb__pb2.GetSecretResponse.SerializeToString,
+            ),
+            'EraseSecret': grpc.unary_unary_rpc_method_handler(
+                    servicer.EraseSecret,
+                    request_deserializer=replaydb__pb2.EraseSecretRequest.FromString,
+                    response_serializer=replaydb__pb2.EraseSecretResponse.SerializeToString,
+            ),
+            'EraseSubject': grpc.unary_unary_rpc_method_handler(
+                    servicer.EraseSubject,
+                    request_deserializer=replaydb__pb2.EraseSubjectRequest.FromString,
+                    response_serializer=replaydb__pb2.EraseSubjectResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -1490,6 +1584,114 @@ class ReplayDB:
             '/replaydb.ReplayDB/Restore',
             replaydb__pb2.RestoreMessage.SerializeToString,
             replaydb__pb2.RestoreResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def PutSecret(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/replaydb.ReplayDB/PutSecret',
+            replaydb__pb2.PutSecretRequest.SerializeToString,
+            replaydb__pb2.PutSecretResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetSecret(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/replaydb.ReplayDB/GetSecret',
+            replaydb__pb2.GetSecretRequest.SerializeToString,
+            replaydb__pb2.GetSecretResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def EraseSecret(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/replaydb.ReplayDB/EraseSecret',
+            replaydb__pb2.EraseSecretRequest.SerializeToString,
+            replaydb__pb2.EraseSecretResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def EraseSubject(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/replaydb.ReplayDB/EraseSubject',
+            replaydb__pb2.EraseSubjectRequest.SerializeToString,
+            replaydb__pb2.EraseSubjectResponse.FromString,
             options,
             channel_credentials,
             insecure,

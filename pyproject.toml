@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "replaydb-api"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python-gRPC-Client für replaydb, generiert aus replaydb.proto"
 readme = "README.md"
 license = "Apache-2.0"
